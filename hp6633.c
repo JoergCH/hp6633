@@ -39,6 +39,7 @@
  2016-02-17     updated doc (JHa)
  2017-01-23     minor bug fix around keyboard handling (JHa)
  2025-08-11     moved everything to GitHub (JHa)
+ 2025-12-20     warning in pclose() fixed (JHa)
  
  This should compile with any C compiler, something like:
 
@@ -336,7 +337,7 @@ else            /* if delay is > 0, prepare output data file */
     if (NULL == (outfile = fopen(filename, "wt")))
         {
         fprintf(stderr, "Could not open '%s' for writing.\n", filename);
-        pclose(gp);
+        if (do_graph && gp != NULL) pclose(gp);
         return ERR_FILE;
         }
 
