@@ -422,7 +422,9 @@ if (ramp)
     printf("\n     Ramp end :  %.4f V", max_volt);
     printf("\n    Increment :  %d mV", ramp);
     }
-printf("\n      Refresh :  %d", do_flush);
+if (do_graph)    
+    printf("\n      Refresh :  %d", do_flush);
+
 printf("\n         Stop :  Press 'q' or ESC.\n");
 printf("\n     Count           Time      Reading\n");
 fflush(stdout);
