@@ -42,6 +42,8 @@ Invoke it by [typing its name](README.md#synopsis). As the program is a command-
 
     -h       help
     -a id    use instrument at GPIB address 'id' (default is 5)
+    -k       keep settings before and after run (default: switches off)
+    -K       do not ask for keypress before exit (default: wait for key)
 
     -u V     set actual voltage (and ramp start voltage) to 'V' Volt
     -U V     set upper ramp voltage to 'V' Volt
@@ -53,8 +55,6 @@ Invoke it by [typing its name](README.md#synopsis). As the program is a command-
     -R       run ramp up and down (default is one-way)
     -t dt    delay between measurements or steps in 0.1 s (default is 10)
              '0' quits after setting parameters and implies -k and -n)
-    -k       keep settings before and after run (default: switches off)
-    -K       do not ask for keypress before exit (default: wait for key)
     -w x     force write to disk every x samples (default is 100)
     -f       force overwriting of existing output file 
     -c "txt" comment text
@@ -119,16 +119,6 @@ Same as before, but start at 6 V:
     
 The other options should be rather self-explaining ;-)
 
-## Exit code
-
-Exit code is
-- 0 if program execution was successful,
-- 1 if error in command lie option
-- 2 if program was aborted
-- 4 if file i/o problem
-- 5 if communication problem with instrument
-
-
 # Re-displaying the Data
 
 The data files are tab-delimited ASCII files. To (re)display these data e.g. using `gnuplot`, use something along the following lines:
@@ -153,6 +143,16 @@ The data files are tab-delimited ASCII files. To (re)display these data e.g. usi
       set ylabel 'A'
       set title 'filename'
       plot 'filename' using 2:3 index 0 title 'I vs. U (1)', '' u 2:3 index 1 title 'I vs. U (2)'
+
+## Exit code
+
+Exit code is
+- 0 if program execution was successful,
+- 1 if error in command lie option
+- 2 if program was aborted
+- 4 if file i/o problem
+- 5 if communication problem with instrument
+
 
 
 ## License
