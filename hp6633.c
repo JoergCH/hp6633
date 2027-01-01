@@ -45,6 +45,8 @@
                 closing gnuplot does not kill the program any more;
                 terminal settings are left alone with '-t 0' (JHa)
                 long file names and comments do not crash the program (JHa)
+                '-n' does not launch gnuplot; check length of instrument
+                answers; removed sys/io.h; compiler warnings fixed (JHa)
  
  This should compile with any C compiler, something like:
 
@@ -63,7 +65,6 @@
 #include <errno.h>          /* command line reading */
 #include <unistd.h>
 #include <termios.h>        /* kbhit() */
-#include <sys/io.h>
 #include <signal.h>
 #include <sys/time.h>       /* clock timing */
 #include "gpib/ib.h"
@@ -201,7 +202,7 @@ sprintf (gnuplot, "%s", GNUPLOT);
 
 /* --- show the usual text --- */
 
-fprintf (stderr, disclaimer);
+fprintf (stderr, "%s", disclaimer);
 
 /* --- decode and read the command line --- */
 
@@ -363,8 +364,9 @@ else            /* if delay is > 0, prepare output data file */
         }
 
     /* --- prepare gnuplot for action --- */
-    gp = popen(gnuplot,"w");
-    if (NULL == gp)
+    if (do_graph)
+        gp = popen(gnuplot,"w");
+    if (do_graph && (NULL == gp))
         {
         fprintf(stderr, "\nCannot launch gnuplot, will continue \"as is\".\n") ;
         fflush(stderr);
@@ -669,7 +671,12 @@ if(ibrd(inst, result, 11) & ERR)
 
 /* make sure string is null-terminated; 
    at the same time, cut off CR/LF  */
-result[ibcnt-2] = 0x0;        
+if (ibcnt < 3)
+    {
+    fprintf(stderr, "Error: incomplete answer from instrument!\n");
+    return 0;
+    }
+result[ibcnt-2] = 0x0;
 
 return 1;
 }
@@ -684,7 +691,7 @@ return 1;
 *********************************************************/
 int hp663X_close (const int inst, const char do_reset)
 {
-static char buf[15];
+static char buf[MAXLEN];
 
 /*  if requested, perform a device clear */
 if (do_reset)
@@ -747,7 +754,7 @@ int strclean (char *buf)
 {
 int i;
 
-for (i = 0; i < strlen (buf); i++)    /* search for CR/LF */
+for (i = 0; buf[i] != 0; i++)    /* search for CR/LF */
     {
     if (buf[i] == '\n' || buf[i] == '\r')
         {
