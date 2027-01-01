@@ -36,25 +36,25 @@ location you desire (probably `/usr/local/bin` or `~/bin`).
 Invoke it by [typing its name](README.md#synopsis). As the program is a command-line utility, it needs to be run in a terminal window. 
 
 ## Synopsis
-`hp6633 [-h] [-u V] [-U upperV] [-m maxV] [-i A] [-I] [-r dV] [-R] [-t dt] [-a id] [-c txt] [-k] [-n] [-g /path/to/gnuplot] [-f] outfile`
+`hp6633 [-h] [-u V] [-U upperV] [-m maxV] [-i A] [-I] [-r dV] [-R] [-t dt] [-a id] [-c txt] [-k] [-K] [-n] [-g /path/to/gnuplot] [-f] outfile`
 
 ### Options and defaults
 
-    -h       this help screen
+    -h       help
     -a id    use instrument at GPIB address 'id' (default is 5)
-    -k       keep settings before and after run (default: switches off)
 
     -u V     set actual voltage (and ramp start voltage) to 'V' Volt
     -U V     set upper ramp voltage to 'V' Volt
     -M V     set voltage limiter to 'V' Volt
-
     -i A     set current limiter to 'A' Ampere
     -I       enable overcurrent trip (default off)
 
     -r dV    ramp voltage by increment 'dV' mV (default 0 mV), can be pos or neg
     -R       run ramp up and down (default is one-way)
     -t dt    delay between measurements or steps in 0.1 s (default is 10)
-
+             '0' quits after setting parameters and implies -k and -n)
+    -k       keep settings before and after run (default: switches off)
+    -K       do not ask for keypress before exit (default: wait for key)
     -w x     force write to disk every x samples (default is 100)
     -f       force overwriting of existing output file 
     -c "txt" comment text
@@ -154,7 +154,7 @@ The data files are tab-delimited ASCII files. To (re)display these data e.g. usi
       plot 'filename' using 2:3 index 0 title 'I vs. U (1)', '' u 2:3 index 1 title 'I vs. U (2)'
 
 ## License
-This program and its documentation are Copyright (c) 2005...2025 Joerg Hau.
+This program and its documentation are Copyright (c) 2005...2027 Joerg Hau.
 
 This program is free software; you can redistribute it and/or modify it
 under the terms of the GNU General Public License version 2 (**not** "any later version") as published
@@ -181,7 +181,7 @@ I started writing this software in 2005 (based on code I had developed for the S
 
 I have developed this software on a Pentium-II 400 MHz, later a Pentium-III 600 MHz with SuSE Linux 9.0, Kernel 2.4 and linux-gpib-3.1.101. 
 In 2016, this same system was upgraded to Debian 8 with Kernel 3.16 and linux-gpib-4.0.2. 
-As of 2025, we're on Debian 12 and no changes were necessary :-)
+As of 2027, we're on Debian 13 and no changes were necessary :-)
 
 ## Bugs
 If you find any bugs related to this software, or if you want to contribute code, feel free to use the github tools.
