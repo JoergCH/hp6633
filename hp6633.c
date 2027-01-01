@@ -41,6 +41,9 @@
  2025-08-11     moved everything to GitHub (JHa)
  2025-12-20     warning in pclose() fixed (JHa)
  2027-01-01     ramp starts exactly at -u and never exceeds -U (JHa)
+                output is switched off after errors and signals;
+                closing gnuplot does not kill the program any more;
+                terminal settings are left alone with '-t 0' (JHa)
  
  This should compile with any C compiler, something like:
 
@@ -60,6 +63,7 @@
 #include <unistd.h>
 #include <termios.h>        /* kbhit() */
 #include <sys/io.h>
+#include <signal.h>
 #include <sys/time.h>       /* clock timing */
 #include "gpib/ib.h"
 
@@ -69,6 +73,7 @@
 #define MAXLEN   81         /* text buffers etc */
 #define ESC      27
 
+#define ERR_SIGNAL 2        /* error code: interrupted */
 #define ERR_FILE  4         /* error code */
 #define ERR_INST  5         /* error code */
 
@@ -104,6 +109,12 @@ int optind = 1;             /* global: index of which argument is next. Is used
 
 static  struct termios initial_settings, new_settings;
 static  int peek_character = -1;
+static  int keyboard_ready = 0;     /* set by init_keyboard() */
+
+/* --- set by signal handler, ends the main loop --- */
+
+static  volatile sig_atomic_t stop = 0;
+static  void on_signal (int sig) { stop = sig; }
 
 void    init_keyboard(void);
 void    close_keyboard(void);
@@ -124,6 +135,7 @@ int     hp663X_setup (const int inst, const float volt, \
                      const float amp, const float limvolt, const char ocp);
 int     hp663X_read (const int inst, const char what[], char *result);
 int     hp663X_close (const int adr, const char do_reset);
+int     hp663X_abort (const int inst, const char do_reset, FILE *gp, FILE *outfile);
 
 
 
@@ -366,6 +378,13 @@ if (do_graph)       /* set gnuplot display defaults */
 
 /* preparations are finished, now let's get it going ... */
 
+/* Leave the main loop properly on Ctrl-C, kill or closed terminal, so that
+   the output is switched off. A closed gnuplot must not kill us either. */
+signal (SIGINT,  on_signal);
+signal (SIGTERM, on_signal);
+signal (SIGHUP,  on_signal);
+signal (SIGPIPE, SIG_IGN);
+
 inst = hp663X_open(pad, do_reset);
 if (inst == 0)
     {
@@ -376,12 +395,7 @@ if (inst == 0)
     }
 
 if (0 == hp663X_setup(inst, (ramp > 0 ? 0.0 : set_volt), set_amp, set_limvolt, do_ocp))
-    {
-    fprintf(stderr, "Quit.\n");
-    if (gp) 
-        pclose(gp);
-    return ERR_INST;
-    }
+    return hp663X_abort(inst, do_reset, gp, outfile);
 
 if (delay == 0)
 	goto end;	/* my first 'goto' for many years ;-) */
@@ -443,14 +457,7 @@ do  {
 		}
 	    }
 	if (0 == hp663X_set(inst, "VSET", ramp_volt))
-	    {
-	    fprintf(stderr, "Quit.\n");
-	    if (gp) 
-                pclose(gp);
-	    fclose (outfile);
-	    close_keyboard();
-	    return ERR_INST;
-	    }
+	    return hp663X_abort(inst, do_reset, gp, outfile);
 	ramp_volt += ramp*0.001; /* for next step; note: ramp is given in mV */
 	}
 
@@ -459,26 +466,12 @@ do  {
 
     /* read 'real' output voltage */
     if (0 == (hp663X_read(inst, "VOUT?", buffer)))
-        {
-        fprintf(stderr, "Quit.\n");
-        if(gp)
-	    pclose(gp);
-	fclose (outfile);
-        close_keyboard();
-        return ERR_INST;
-        }
+        return hp663X_abort(inst, do_reset, gp, outfile);
     sscanf (buffer, "%f", &volt);
 
     /* read output current */
     if (0 == (hp663X_read(inst, "IOUT?", buffer)))
-        {
-        fprintf(stderr, "Quit.\n");
-        if (gp)
-            pclose(gp);
-	fclose (outfile);
-        close_keyboard();
-        return ERR_INST;
-        }
+        return hp663X_abort(inst, do_reset, gp, outfile);
     sscanf (buffer, "%f", &amp);
 
     /* show data to screen and write them to file */
@@ -509,9 +502,11 @@ do  {
     if(kbhit())
         key = readch();
     }
-    while ((key != 'q') && (key != ESC));
+    while ((key != 'q') && (key != ESC) && !stop);
 
 time(&t);
+if (stop)
+    fprintf(outfile, "# Interrupted by signal %d\n", (int)stop);
 fprintf(outfile, "# Stop: %s\n", ctime(&t));
 fclose (outfile);
 
@@ -540,10 +535,10 @@ if (do_graph)   /* if graphic display was used, replot of data (using same cmd a
         fprintf(gp, "plot '%s' using 1:2 title 'Voltage', '' u 1:3 axis x1y2 title 'Current'\n", filename);
     fflush (gp);
 
-    if (do_keypress)    /* wait for user input */
+    if (do_keypress && !stop)    /* wait for user input */
         {
         printf("\nAcquisition finished. Press any key to terminate graphic display and exit.\n");
-        while (!kbhit())
+        while (!kbhit() && !stop)
             usleep (100000); 	/* wait 0.1 s */
         }
     pclose(gp);
@@ -551,7 +546,7 @@ if (do_graph)   /* if graphic display was used, replot of data (using same cmd a
 
 close_keyboard();
 printf("\n");
-return 0;
+return (stop ? ERR_SIGNAL : 0);
 }
 
 
@@ -699,6 +694,27 @@ return 1;
 
 
 /********************************************************
+* hp663X_abort: End the program after an instrument     *
+*           error: try to switch off, tidy up.          *
+* Input:    - as for hp663X_close()                     *
+*           - gnuplot pipe and data file (may be NULL)  *
+* Return:   ERR_INST                                    *
+********************************************************/
+int hp663X_abort (const int inst, const char do_reset, FILE *gp, FILE *outfile)
+{
+if (! hp663X_close(inst, do_reset))
+    fprintf(stderr, "\a\nWARNING: output may still be ON, check the instrument!\n");
+fprintf(stderr, "Quit.\n");
+if (gp)
+    pclose(gp);
+if (outfile)
+    fclose(outfile);
+close_keyboard();
+return ERR_INST;
+}
+
+
+/********************************************************
 * TIMEINFO: Returns actual time elapsed since The Epoch *
 * Input:    Nothing.                                    *
 * Return:   time in microseconds                        *
@@ -745,7 +761,9 @@ return (strlen (buf));
 ********************************************************/
 void init_keyboard (void)
 {
-tcgetattr( 0, &initial_settings );
+if (tcgetattr( 0, &initial_settings ) != 0)
+    return;             /* not a terminal, e.g. in a script */
+keyboard_ready = 1;
 new_settings = initial_settings;
 new_settings.c_lflag &= ~ICANON;
 new_settings.c_lflag &= ~ECHO;
@@ -757,7 +775,8 @@ tcsetattr( 0, TCSANOW, &new_settings );
 
 void close_keyboard(void)
 {
-tcsetattr( 0, TCSANOW, &initial_settings );
+if (keyboard_ready)
+    tcsetattr( 0, TCSANOW, &initial_settings );
 }
 
 int kbhit (void)
