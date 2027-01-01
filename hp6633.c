@@ -40,6 +40,7 @@
  2017-01-23     minor bug fix around keyboard handling (JHa)
  2025-08-11     moved everything to GitHub (JHa)
  2025-12-20     warning in pclose() fixed (JHa)
+ 2027-01-01     ramp starts exactly at -u and never exceeds -U (JHa)
  
  This should compile with any C compiler, something like:
 
@@ -62,7 +63,7 @@
 #include <sys/time.h>       /* clock timing */
 #include "gpib/ib.h"
 
-#define VERSION "V20250811"    /* String! */
+#define VERSION "V20270101"    /* String! */
 #define GNUPLOT "gnuplot"      /* gnuplot executable */
 
 #define MAXLEN   81         /* text buffers etc */
@@ -176,7 +177,8 @@ char    do_graph = 1,       /* use graphics */
 int     inst, pad=5, key, do_flush = 100, delay = 10, ramp = 0;
 unsigned long loop = 0L;
 double  t0, t1;             /* timer */
-float	volt, amp, ramp_volt=0.0, set_volt=0.0, max_volt=0.0, set_limvolt=MAXVOLT, set_amp=MAXAMP;
+double  ramp_volt = 0.0;    /* double: no rounding errors in long ramps */
+float	volt, amp, set_volt=0.0, max_volt=0.0, set_limvolt=MAXVOLT, set_amp=MAXAMP;
 time_t  t;
 
 /* --- set the gnuplot executable --- */
@@ -422,7 +424,7 @@ do  {
     if (ramp)    /* != 0, i.e. if voltage ramping was desired */
 	{
 	/* exit the loop if voltage limit reached */
-	if (((ramp > 0) && (ramp_volt > max_volt)) || ((ramp < 0) && (ramp_volt < set_volt)))
+	if (((ramp > 0) && (ramp_volt > max_volt + 1e-5)) || ((ramp < 0) && (ramp_volt < set_volt - 1e-5)))
 	    {
 	    if (!dramp)		/* if no dual-ramping is desired ... */
 		{
@@ -432,6 +434,7 @@ do  {
 	    else		/* if dual-ramping was desired ... */
 		{
 		ramp = -ramp;	    /* invert ramp polarity, */
+		ramp_volt += ramp*0.001;    /* go back to the last voltage, */
                 dramp_avail = 1;    /* set flag */
   		dramp = 0;	/* and adjust this so that the loop will be quit next time */
 
@@ -439,7 +442,6 @@ do  {
 		fprintf(outfile, "\n\n");
 		}
 	    }
-	ramp_volt += ramp*0.001; /* note: ramp is given in mV */
 	if (0 == hp663X_set(inst, "VSET", ramp_volt))
 	    {
 	    fprintf(stderr, "Quit.\n");
@@ -449,6 +451,7 @@ do  {
 	    close_keyboard();
 	    return ERR_INST;
 	    }
+	ramp_volt += ramp*0.001; /* for next step; note: ramp is given in mV */
 	}
 
     usleep (delay * 100000); 	/* wait (delay * 0.1) s */
