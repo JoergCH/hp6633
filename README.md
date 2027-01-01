@@ -123,7 +123,8 @@ The other options should be rather self-explaining ;-)
 
 Exit code is
 - 0 if program execution was successful,
-- 1 if error in command line option
+- 1 if error in command lie option
+- 2 if program was aborted
 - 4 if file i/o problem
 - 5 if communication problem with instrument
 
@@ -153,7 +154,9 @@ The data files are tab-delimited ASCII files. To (re)display these data e.g. usi
       set title 'filename'
       plot 'filename' using 2:3 index 0 title 'I vs. U (1)', '' u 2:3 index 1 title 'I vs. U (2)'
 
+
 ## License
+
 This program and its documentation are Copyright (c) 2005...2027 Joerg Hau.
 
 This program is free software; you can redistribute it and/or modify it
@@ -170,20 +173,28 @@ ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
 FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License (file
 LICENSE) for more details.
 
+
 ## ToDo
+
 - Reading of instrument error conditions
 - Use of GPIB *interrupt* control
 
+
 ## History
+
 See top of the hp6633.c file.
 
 I started writing this software in 2005 (based on code I had developed for the Solartron S7150 multimeter) and it was published on my homepage all these years. It was only in 2025 that I decided to move it to GitHub :-)
 
 I have developed this software on a Pentium-II 400 MHz, later a Pentium-III 600 MHz with SuSE Linux 9.0, Kernel 2.4 and linux-gpib-3.1.101. 
 In 2016, this same system was upgraded to Debian 8 with Kernel 3.16 and linux-gpib-4.0.2. 
-As of 2027, we're on Debian 13 and no changes were necessary :-)
+As of 2027, we're on Debian 13 and no conceptual changes were necessary :-)
+
+The 2027-01-01 bugfixes were co-authored-by Claude AI.
+
 
 ## Bugs
+
 If you find any bugs related to this software, or if you want to contribute code, feel free to use the github tools.
 
 In case of bugs: Please make sure you can reproduce the problem, and that the problem is really related to *this* software. 

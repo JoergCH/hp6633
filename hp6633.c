@@ -40,13 +40,13 @@
  2017-01-23     minor bug fix around keyboard handling (JHa)
  2025-08-11     moved everything to GitHub (JHa)
  2025-12-20     warning in pclose() fixed (JHa)
- 2027-01-01     ramp starts exactly at -u and never exceeds -U (JHa)
+ 2027-01-01     ramp starts exactly at -u and never exceeds -U (JHa & CLaude AI)
                 output is switched off after errors and signals;
                 closing gnuplot does not kill the program any more;
-                terminal settings are left alone with '-t 0' (JHa)
-                long file names and comments do not crash the program (JHa)
+                terminal settings are left alone with '-t 0' (JHa & Claude AI)
+                long file names and comments do not crash the program (JHa & Claude AI)
                 '-n' does not launch gnuplot; check length of instrument
-                answers; removed sys/io.h; compiler warnings fixed (JHa)
+                answers; removed sys/io.h; compiler warnings fixed (JHa & Claude AI)
  
  This should compile with any C compiler, something like:
 
