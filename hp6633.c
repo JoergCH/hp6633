@@ -44,6 +44,7 @@
                 output is switched off after errors and signals;
                 closing gnuplot does not kill the program any more;
                 terminal settings are left alone with '-t 0' (JHa)
+                long file names and comments do not crash the program (JHa)
  
  This should compile with any C compiler, something like:
 
@@ -71,6 +72,7 @@
 #define GNUPLOT "gnuplot"      /* gnuplot executable */
 
 #define MAXLEN   81         /* text buffers etc */
+#define MAXPATH  1024       /* file names */
 #define ESC      27
 
 #define ERR_SIGNAL 2        /* error code: interrupted */
@@ -178,7 +180,7 @@ static char *msg = "\nSyntax: %s [-h] [-a id] [-u setV] [-U upperV] [-M maxV] [-
 
 FILE    *outfile = NULL,
         *gp = NULL;         /* will be a pipe to gnuplot */
-char    buffer[MAXLEN], filename[MAXLEN], comment[MAXLEN] = "", gnuplot[MAXLEN];
+char    buffer[MAXLEN], filename[MAXPATH], comment[MAXLEN] = "", gnuplot[MAXLEN];
 char    do_graph = 1,       /* use graphics */
         do_overwrite = 0,   /* force overwriting existing output file */
         do_keypress = 1,    /* wait for keypress at the end */
@@ -230,7 +232,7 @@ while ((key = GetOpt(argc, argv, "hfnkKIRu:U:i:M:a:w:t:c:g:r:")) != EOF)
             continue;
         case 'c':
             if (strclean (optarg))    
-                strcpy (comment, optarg);
+                snprintf (comment, sizeof(comment), "%s", optarg);
             continue;
         case 'g':                   /* path to gnuplot */
             sscanf (optarg, "%80s", gnuplot);
@@ -333,6 +335,11 @@ if (delay == 0)  /* if delay is 0, we will set instrument values and exit */
     }
 else            /* if delay is > 0, prepare output data file */
     {
+    if (strlen(argv[optind]) >= sizeof(filename))
+        {
+        fprintf (stderr, "Error: File name too long.\n");
+        return 1;
+        }
     strcpy (filename, argv[optind]);
     if ((!access(filename, 0)) && (!do_overwrite))  /* If file exists and overwrite is NOT forced */
         {
